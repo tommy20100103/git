@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - Save It</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f0f0f;color:#e0e0e0;min-height:100vh}
+nav{background:#1a1a1a;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2a2a2a}
+nav h1{font-size:20px;font-weight:600;letter-spacing:1px}
+nav .nav-right{display:flex;align-items:center;gap:16px}
+nav .nav-right span{font-size:14px;color:#888}
+nav .nav-right button{background:#e05555;color:#fff;border:none;padding:6px 16px;border-radius:6px;cursor:pointer;font-size:13px;transition:all .2s}
+nav .nav-right button:hover{background:#d44}
+.container{max-width:900px;margin:0 auto;padding:24px 16px}
+.card{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;padding:24px;margin-bottom:24px}
+.card h2{font-size:16px;margin-bottom:16px;color:#aaa}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;color:#888;margin-bottom:6px}
+.form-group textarea,.form-group input[type="file"]{width:100%;padding:10px 14px;background:#252525;border:1px solid #333;border-radius:8px;color:#e0e0e0;font-size:14px;outline:none;transition:border .2s}
+.form-group textarea:focus,.form-group input[type="file"]:focus{border-color:#5b9bd5}
+.form-group textarea{resize:vertical;min-height:90px}
+.type-tabs{display:flex;gap:8px;margin-bottom:18px}
+.type-tab{padding:8px 20px;background:#252525;border:1px solid #333;border-radius:8px;color:#888;cursor:pointer;font-size:13px;transition:all .2s}
+.type-tab.active{background:#5b9bd5;color:#fff;border-color:#5b9bd5}
+.btn{padding:10px 24px;background:#5b9bd5;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;transition:all .2s}
+.btn:hover{background:#4a8ac4}
+.items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.item-card{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;overflow:hidden;transition:border .2s;position:relative}
+.item-card:hover{border-color:#444}
+.item-card img,.item-card video{width:100%;display:block;max-height:280px;object-fit:cover}
+.item-card .body{padding:14px 16px}
+.item-card .body p{font-size:14px;line-height:1.5;word-break:break-word}
+.item-meta{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid #222;font-size:11px;color:#666}
+.btn-del{background:none;border:none;color:#e05555;cursor:pointer;font-size:12px;padding:4px 10px;border-radius:6px;transition:all .2s}
+.btn-del:hover{background:#e05555;color:#fff}
+.empty{grid-column:1/-1;text-align:center;padding:48px 0;color:#555;font-size:14px}
+.type-badge{position:absolute;top:8px;left:8px;padding:3px 10px;border-radius:6px;font-size:11px;background:rgba(0,0,0,.7);color:#aaa}
+.login-guard{display:none;text-align:center;padding:80px 20px}
+.login-guard h2{font-size:22px;color:#aaa;margin-bottom:12px}
+.login-guard p{color:#666;margin-bottom:24px;font-size:14px}
+.login-guard .btn-go{display:inline-block;padding:12px 32px;background:#5b9bd5;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:15px;text-decoration:none;transition:all .2s}
+.login-guard .btn-go:hover{background:#4a8ac4}
+.main-area{display:none}
+</style>
+</head>
+<body>
+<nav>
+  <h1>Light Note</h1>
+  <div class="nav-right">
+    <span id="username"></span>
+    <button onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- 未登录提示 -->
+<div class="login-guard" id="loginGuard">
+  <h2></h2>
+  <p></p>
+  <a class="btn-go" href="http://127.0.0.1:5001/">Go to Login</a>
+</div>
+
+<!-- 登录后的主区域 -->
+<div class="main-area" id="mainArea">
+<div class="container">
+
+  <div class="card">
+    <div class="type-tabs">
+      <button class="type-tab active" data-type="text">Text</button>
+      <button class="type-tab" data-type="image">Image</button>
+      <button class="type-tab" data-type="video">Video</button>
+    </div>
+    <form id="form">
+      <div class="form-group" id="text-group">
+        <label>Content</label>
+        <div style="display:flex;gap:8px;align-items:flex-end">
+          <textarea id="content" placeholder="Enter text..." style="flex:1;min-height:60px"></textarea>
+          <button type="button" id="btn-speech" class="btn" style="padding:10px 14px;font-size:18px;line-height:1" title="Speech input">&#x1F399;</button>
+        </div>
+      </div>
+      <div class="form-group" id="file-group" style="display:none">
+        <label>Choose File</label>
+        <input type="file" id="file" accept="image/*">
+      </div>
+      <input type="hidden" id="content_type" value="text">
+      <div style="display:flex;gap:10px;margin-top:16px">
+      <button type="submit" class="btn">Save</button>
+      <button type="button" class="btn" onclick="exportExcel()" style="background:#28a745">Export Excel</button>
+    </div>
+    </form>
+  </div>
+
+  <div class="items-grid" id="items"></div>
+
+</div>
+</div>
+
+<script>
+const BASE = 'http://127.0.0.1:5001';
+const LOGIN_PAGE = 'http://127.0.0.1:5001/';
+
+const token = (() => {
+  const u = localStorage.getItem('user');
+  console.log('main.html origin:', window.location.origin, 'localStorage user:', u);
+  if (!u) return null;
+  try { return JSON.parse(u).token; } catch(e) { return null; }
+})();
+
+function authHeaders() {
+  return { 'Authorization': 'Bearer ' + token };
+}
+
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+
+// ==================== Auth ====================
+function checkAuth(){
+  if (!token) {
+    showGuard('Not Logged In', 'Please login to continue.');
+    return;
+  }
+  fetch(BASE+'/api/user', {headers: authHeaders()}).then(r=>r.json()).then(res=>{
+    if (!res.success) {
+      localStorage.removeItem('user');
+      showGuard('Session Expired', 'Your login session has expired. Please login again.');
+    } else {
+      showMain(res.username);
+    }
+  }).catch(() => showGuard('Connection Error', 'Cannot reach the server. Please check and try again.'));
+}
+
+function showGuard(title, msg){
+  const g = $('#loginGuard');
+  g.querySelector('h2').textContent = title;
+  g.querySelector('p').textContent = msg;
+  g.style.display = 'block';
+  $('#mainArea').style.display = 'none';
+}
+
+function showMain(username){
+  $('#loginGuard').style.display = 'none';
+  $('#mainArea').style.display = 'block';
+  $('#username').textContent = 'Hello, ' + username;
+  load();
+}
+
+function logout(){
+  fetch(BASE+'/api/logout', {method:'POST', headers: authHeaders()}).then(()=>{
+    localStorage.removeItem('user');
+    showGuard('Logged Out', 'You have been logged out successfully.');
+  });
+}
+
+// ==================== Items ====================
+function load(){
+  fetch(BASE+'/api/items', {headers: authHeaders()}).then(r=>r.json()).then(res=>{
+    if(!res.success||!res.data.length){
+      $('#items').innerHTML='<div class="empty">No items yet</div>';
+      return;
+    }
+    $('#items').innerHTML=res.data.map(item=>`
+      <div class="item-card">
+        ${item.content_type==='image'?`<img src="${BASE+item.file_path}" alt="${item.filename}">`
+        :item.content_type==='video'?`<video src="${BASE+item.file_path}" controls></video>`:''}
+        <span class="type-badge">${item.content_type}</span>
+        ${item.content?`<div class="body"><p>${item.content.replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}</p></div>`:''}
+        <div class="item-meta">
+          <span>${item.created_at}</span>
+          <button class="btn-del" onclick="del(${item.id})">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  });
+}
+
+function exportExcel(){
+  fetch(BASE+'/api/export', {headers: authHeaders()}).then(r=>r.blob()).then(blob=>{
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'items.xlsx';
+    a.click();
+    URL.revokeObjectURL(url);
+  }).catch(()=>alert('Export failed'));
+}
+
+function del(id){
+  if(!confirm('Delete?')) return;
+  fetch(BASE+'/api/items/'+id, {method:'DELETE', headers: authHeaders()}).then(r=>r.json()).then(res=>{
+    if(res.success) load();
+  });
+}
+
+$$('.type-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    $$('.type-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    const type=tab.dataset.type;
+    $('#content_type').value=type;
+    $('#text-group').style.display=type==='text'?'block':'none';
+    $('#file-group').style.display=type!=='text'?'block':'none';
+    if(type==='image') $('#file').accept='image/*';
+    if(type==='video') $('#file').accept='video/*';
+  });
+});
+
+// ==================== Speech-to-Text ====================
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null,isListening=false;
+if(SpeechRecognition){
+  recognition=new SpeechRecognition();
+  recognition.lang='zh-CN';
+  recognition.interimResults=false;
+  recognition.continuous=false;
+  recognition.onresult=e=>{
+    const text=e.results[0][0].transcript;
+    const ta=$('#content');
+    ta.value=ta.value+(ta.value?'\n':'')+text;
+  };
+  recognition.onerror=()=>stopMic();
+  recognition.onend=()=>stopMic();
+}
+function stopMic(){
+  isListening=false;
+  $('#btn-speech').style.background='';
+}
+$('#btn-speech').addEventListener('click',()=>{
+  if(!recognition) return alert('Speech input not supported');
+  if(isListening){recognition.stop();stopMic();return;}
+  isListening=true;
+  $('#btn-speech').style.background='#e05555';
+  recognition.start();
+});
+
+$('#form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const fd=new FormData();
+  fd.append('content_type',$('#content_type').value);
+  fd.append('content',$('#content').value);
+  const f=$('#file').files[0];
+  if(f) fd.append('file',f);
+  fetch(BASE+'/api/items', {method:'POST', headers: authHeaders(), body:fd}).then(r=>r.json()).then(res=>{
+    if(res.success){
+      $('#content').value='';
+      $('#file').value='';
+      load();
+    }else{
+      alert(res.error);
+    }
+  });
+});
+
+checkAuth();
+</script>
+</body>
+</html>

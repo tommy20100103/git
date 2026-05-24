@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:'Segoe UI',system-ui,sans-serif}
+.content{display:flex;flex-direction:column;align-items:center;gap:20px}
+form{width:320px;padding:30px 24px;display:flex;flex-direction:column;gap:16px;border-radius:16px}
+#loginForm{background:rgba(255,255,255,0.95)}
+#registerForm{background:rgba(255,255,255,0.9);display:none}
+.title{font-size:28px;font-weight:700;text-align:center;margin-bottom:4px}
+#loginForm .title{color:#003cff}
+#registerForm .title{color:#28a745}
+.inputarea{display:flex;flex-direction:column}
+.inputarea label{font-size:14px;color:#555;margin-bottom:6px;font-weight:500}
+.inputarea input{height:42px;border-radius:8px;border:1px solid #ddd;background:#f5f7fa;color:#333;font-size:16px;padding:0 14px;outline:none;transition:border .2s}
+.inputarea input:focus{border-color:#003cff}
+button{height:44px;border:none;border-radius:10px;font-size:17px;font-weight:600;color:#fff;cursor:pointer;transition:all .2s}
+button[type="submit"]{background:linear-gradient(135deg,#003cff,#0056e0)}
+button[type="submit"]:hover{transform:translateY(-1px);box-shadow:0 4px 15px rgba(0,60,255,.3)}
+.switch-btn{background:none!important;color:#003cff!important;font-size:14px!important;height:auto!important;text-decoration:underline}
+.error-msg{color:#e74c3c;text-align:center;font-size:13px;margin-top:-4px}
+.success-msg{color:#28a745;text-align:center;font-size:13px;margin-top:-4px}
+</style>
+</head>
+<body>
+<div class="content">
+
+<form id="loginForm" method="post" onsubmit="return false">
+    <div class="title">Login</div>
+    <div class="inputarea">
+        <label for="loginUser">Username</label>
+        <input type="text" id="loginUser" autocomplete="username">
+    </div>
+    <div class="inputarea">
+        <label for="loginPwd">Password</label>
+        <input type="password" id="loginPwd" autocomplete="current-password">
+    </div>
+    <div id="loginError" class="error-msg" style="display:none"></div>
+    <button type="submit" id="loginBtn">Login</button>  <!-- ✅ 加上 id -->
+    <button type="button" class="switch-btn" onclick="toggleForm()">No account? Register</button>
+</form>
+
+
+<form id="registerForm" method="post" onsubmit="return false">
+    <div class="title">Register</div>
+    <div class="inputarea">
+        <label for="regUser">Username</label>
+        <input type="text" id="regUser" autocomplete="username">
+    </div>
+    <div class="inputarea">
+        <label for="regPwd">Password</label>
+        <input type="password" id="regPwd" autocomplete="new-password">
+    </div>
+    <div class="inputarea">
+        <label for="regPwd2">Confirm Password</label>
+        <input type="password" id="regPwd2" autocomplete="new-password">
+    </div>
+    <div id="regMsg" class="error-msg" style="display:none"></div>
+    <button type="submit" id="registerBtn">Register</button>  <!-- ✅ 加上 id -->
+    <button type="button" class="switch-btn" onclick="toggleForm()">Have account? Login</button>
+</form>
+
+
+</div>
+
+<script>
+    function toggleForm() {
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        
+        if (loginForm.style.display === 'none') {
+            loginForm.style.display = 'flex';
+            registerForm.style.display = 'none';
+        } else {
+            loginForm.style.display = 'none';
+            registerForm.style.display = 'flex';
+        }
+    }
+
+    function showMessage(element, message, isError = true) {
+        element.textContent = message;
+        element.className = isError ? 'error-msg' : 'success-msg';
+        element.style.display = 'block';
+        
+        setTimeout(() => {
+            element.style.display = 'none';
+        }, 3000);
+    }
+	
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const username = document.getElementById('loginUser').value.trim();
+        const password = document.getElementById('loginPwd').value;
+        const errorDiv = document.getElementById('loginError');
+        const loginBtn = document.getElementById('loginBtn');
+        
+        if (!username || !password) {
+            showMessage(errorDiv, 'Please enter username and password');
+            return;
+        }
+        
+        loginBtn.disabled = true;
+        loginBtn.textContent = 'Logging in...';
+        
+        try {
+            const response = await fetch('http://127.0.0.1:5001/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ username: username, password: password })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showMessage(errorDiv, 'Login successful! Redirecting...', false);
+                const userData = {username: username, token: result.token};
+                console.log('login.html origin:', window.location.origin, 'saving:', userData);
+                localStorage.setItem('user', JSON.stringify(userData));
+                setTimeout(() => {
+                    window.location.href = 'main.html';
+                }, 500);
+            } else {
+                showMessage(errorDiv, result.error || 'Login failed');
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            showMessage(errorDiv, 'Network error: ' + error.message);
+        } finally {
+            loginBtn.disabled = false;
+            loginBtn.textContent = 'Login';
+        }
+    });
+
+
+ // 注册处理（可选，根据需要添加）
+    document.getElementById('registerForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const username = document.getElementById('regUser').value.trim();
+        const password = document.getElementById('regPwd').value;
+        const password2 = document.getElementById('regPwd2').value;
+        const msgDiv = document.getElementById('regMsg');
+        const registerBtn = document.getElementById('registerBtn');
+        
+        if (!username || !password || !password2) {
+            showMessage(msgDiv, 'Please fill in all fields');
+            return;
+        }
+        
+        if (username.length < 3) {
+            showMessage(msgDiv, 'Username must be at least 3 characters');
+            return;
+        }
+        
+        if (password.length < 6) {
+            showMessage(msgDiv, 'Password must be at least 6 characters');
+            return;
+        }
+        
+        if (password !== password2) {
+            showMessage(msgDiv, 'Passwords do not match');
+            return;
+        }
+        
+        registerBtn.disabled = true;
+        registerBtn.textContent = 'Registering...';
+        
+        try {
+            const response = await fetch('http://127.0.0.1:5001/api/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ username: username, password: password })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                showMessage(msgDiv, 'Registration successful! Please login.', false);
+                document.getElementById('regUser').value = '';
+                document.getElementById('regPwd').value = '';
+                document.getElementById('regPwd2').value = '';
+                setTimeout(() => {
+                    toggleForm();
+                    document.getElementById('loginUser').value = username;
+                }, 1500);
+            } else {
+                showMessage(msgDiv, result.error || 'Registration failed');
+            }
+        } catch (error) {
+            console.error('Register error:', error);
+            showMessage(msgDiv, 'Network error: ' + error.message);
+        } finally {
+            registerBtn.disabled = false;
+            registerBtn.textContent = 'Register';
+        }
+    });
+	
+	
+</script>
+
+
+</body>
